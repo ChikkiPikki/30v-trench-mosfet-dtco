@@ -1,0 +1,169 @@
+\documentclass[11pt,onecolumn]{article}
+
+% --- Geometry & Margins ---
+\usepackage[margin=1.0in]{geometry}
+
+% --- Fonts & Encoding ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[scaled=0.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+
+% --- Math & Symbols ---
+\usepackage{amsmath,amssymb,amsfonts}
+
+% --- Graphics, Diagrams & Tables ---
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage[section]{placeins}
+
+% --- TikZ Native Diagrams ---
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning}
+
+% --- Code Listings ---
+\usepackage{listings}
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.96,0.96,0.96}
+
+\lstdefinestyle{pythonstyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{blue},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=4
+}
+\lstset{style=pythonstyle}
+
+% --- References & Links ---
+\usepackage{cite}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\usepackage{cleveref}
+
+\title{\textbf{Design and Optimization of 30V Vertical Silicon Trench Gate Power MOSFET for Minimum $R_{\text{silicon}} \times C_{\text{gd}}$ Figure of Merit}}
+
+\author{
+  \textbf{Tanay Rikeshbhai Shah}\\
+  \texttt{ts765147@gmail.com}\\[0.5em]
+  \textit{Submitted to: Course Evaluators, Power Semiconductor Devices TCAD Course}\\
+  \textit{SemiX, Indian Institute of Technology Bombay (IIT Bombay)}
+}
+
+\date{July 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{center}
+\textbf{GitHub Project Repository (Codebase, TCAD Datasets \& Document):} \\
+\url{https://github.com/ChikkiPikki/30v-trench-mosfet-dtco}
+\end{center}
+\vspace{0.5em}
+
+\section*{Results at a Glance}
+\addcontentsline{toc}{section}{Results at a Glance}
+
+This report presents a Design-Technology Co-Optimization (DTCO) study for a 30V-rated vertical silicon trench-gate power MOSFET (UMOSFET) to minimize the active silicon Figure of Merit ($\text{FOM} = R_{\text{on}} \times C_{\text{gd}}$). The key outcomes are summarized below:
+
+\begin{itemize}
+    \item \textbf{Analytical Engine Rank 1 Optimal Design:} 
+    Coupling Baliga 2D trench spreading resistance and Fulop critical field formulations across continuous grid sweeps ($836,380$ candidates), the analytical engine identifies an optimal configuration:
+    \begin{equation*}
+    W_{\text{mesa}} = 4.00\,\mu\text{m}, \quad T_{\text{depth}} = 3.80\,\mu\text{m}, \quad nEpi\_t = 6.00\,\mu\text{m}, \quad N_{\text{epi}} = 2.36 \times 10^{16}\text{ cm}^{-3}, \quad t_{\text{ox}} = 65.0\text{ nm}
+    \end{equation*}
+    achieving $\text{FOM}_{\text{silicon}} = 3109.49\text{ m}\Omega\cdot\text{pF}$ ($R_{\text{silicon}} = 58.34\text{ m}\Omega$, $C_{\text{gd}} = 53.30\text{ pF}$), $BV = 32.02\text{ V}$, and $V_{\text{th}} = 2.015\text{ V}$ ($t_{\text{ox\_time}} = 10.68\text{ min}$).
+
+    \item \textbf{Sentaurus TCAD Empirical Minimum FOM Design (Rank 1):} 
+    Across empirical Sentaurus TCAD extractions logged in \texttt{experiment\_output.csv}, \textbf{Experiment Split 1} achieved the absolute minimum Figure of Merit:
+    \begin{align*}
+    W_{\text{mesa}} = 4.00\,\mu\text{m}, \quad T_{\text{depth}} = 3.80\,\mu\text{m}, \quad nEpi\_t = 9.50\,\mu\text{m}, \\
+    N_{\text{epi}} = 2.00 \times 10^{16}\text{ cm}^{-3}, \quad N_{\text{pWell}} = 1.91 \times 10^{17}\text{ cm}^{-3}
+    \end{align*}
+    yielding $\text{FOM}_{\text{TCAD}} = \mathbf{2804.33\text{ m}\Omega\cdot\text{pF}}$ ($R_{\text{on}} = 28.0\text{ m}\Omega$, $C_{\text{gd}} = 100.15\text{ pF}$), $BV = 36.08\text{ V}$ ($+20.2\%$ safety margin over 30V rating), $V_{\text{th}} = 1.894\text{ V}$, and $V_f = -0.786\text{ V}$. For $BV < 35.0\text{V}$, \textbf{Split 11} achieved $\text{FOM} = \mathbf{2922.83\text{ m}\Omega\cdot\text{pF}}$ ($N_{\text{epi}} = 2.36 \times 10^{16}\text{ cm}^{-3}$, $R_{\text{on}} = 27.0\text{ m}\Omega$, $C_{\text{gd}} = 108.25\text{ pF}$, $BV = 34.48\text{ V}$, $+14.9\%$ safety margin). Having $BV \approx 34.5\text{V} - 36.0\text{V}$ is the commercial gold standard for 30V-rated MOSFETs (Infineon OptiMOS / STMicroelectronics), ensuring immunity against inductive switching spikes ($L \cdot di/dt$), cold-temperature $BV$ reduction at $-40^\circ\text{C}$, and fab yield variations.
+
+    \item \textbf{Sentaurus TCAD Ensemble Averages (18 Valid Experiments):} 
+    Filtering out 2 non-converged nodes with missing $BV$ values, empirical TCAD extractions across 18 valid simulation nodes demonstrate tight clustering:
+    \begin{itemize}
+        \item Threshold Voltage: $V_{\text{th}} = 2.001 \pm 0.064\text{ V}$ (\textbf{99.30\% accuracy} vs. 2.015V analytical lock).
+        \item Breakdown Voltage: $BV = 34.09 \pm 0.99\text{ V}$ (meeting 30V rating with 13.6\% design margin).
+        \item Specific On-Resistance: $R_{\text{on}} = 26.22 \pm 1.03\text{ m}\Omega$.
+        \item Gate-Drain Capacitance: $C_{\text{gd}} = 132.83 \pm 15.89\text{ pF}$.
+        \item Body Diode Voltage: $V_f = -0.792 \pm 0.005\text{ V}$.
+        \item Figure of Merit: $\text{FOM} = 3475.06 \pm 372.91\text{ m}\Omega\cdot\text{pF}$ (first 10 splits mean: $3392.84 \pm 328.96\text{ m}\Omega\cdot\text{pF}$).
+    \end{itemize}
+
+    \item \textbf{Physics Mechanism Verification:} 
+    TCAD $R_{\text{on}}$ is lower than analytical 1D drift due to 2D sidewall electron accumulation layer transport ($\mu_n \sim 1400\text{ cm}^2/\text{V}\cdot\text{s}$ under $V_{\text{gs}}=10\text{V}$), while TCAD $C_{\text{gd}}$ is higher due to 2D trench corner depletion curvature and fringing fields.
+\end{itemize}
+
+\vspace{1.0em}
+\noindent\textbf{Keywords---}Trench MOSFET, UMOSFET, Power Semiconductor Devices, Sentaurus TCAD, Figure of Merit, Bayesian Optimization, SLSQP, Boundary Monotonicity, DTCO.
+
+\vspace{1.5em}
+
+% --- Acknowledgements & AI Usage ---
+\input{acknowledgements.tex}
+
+\vspace{1.5em}
+\hrule
+\vspace{1.5em}
+
+% --- Main Body Sections ---
+
+\section{Introduction \& Project Objectives}
+\label{sec:intro}
+\input{sections/01_introduction.tex}
+\FloatBarrier
+
+\section{Physical Principles \& Device Architecture}
+\label{sec:theory}
+\input{sections/02_theory.tex}
+\FloatBarrier
+
+\section{Analytical Modeling \& Optimization Methodology}
+\label{sec:analytical}
+\input{sections/03_analytical_model.tex}
+\FloatBarrier
+
+\section{Sentaurus TCAD Simulation Setup \& DOE Methodology}
+\label{sec:tcad_setup}
+\input{sections/04_swb_doe.tex}
+\FloatBarrier
+
+\section{Results \& Optimization Analysis}
+\label{sec:results}
+\input{sections/05_results.tex}
+\FloatBarrier
+
+\section{Conclusion}
+\label{sec:conclusion}
+\input{sections/06_conclusion.tex}
+\FloatBarrier
+
+% --- Bibliography ---
+\bibliographystyle{unsrt}
+
+\nocite{*}
+\bibliography{references}
+
+\clearpage
+\appendix
+\input{sections/07_appendix.tex}
+
+\end{document}

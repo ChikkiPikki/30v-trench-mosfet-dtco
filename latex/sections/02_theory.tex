@@ -1,0 +1,61 @@
+\subsection{Baseline Trench MOSFET Geometry \& Material Stack}
+The vertical silicon trench-gate MOSFET half-cell architecture optimized in this work is defined directly from the Sentaurus Process (\texttt{sprocess}) simulation deck. It consists of an N+ substrate ($N_{\text{sub}} = 1.0\times 10^{19}\,\text{cm}^{-3}$), an N-type epitaxial drift layer ($nEpi\_t$, $N_{\text{epi}}$), a P-type body region ($t_{\text{pwell}} = 2.50\,\mu\text{m}$), an N+ source diffusion ($t_{\text{nplus}} = 0.50\,\mu\text{m}$), and a vertically etched oxide-lined trench containing N+ polysilicon gate material ($W_{\text{trench}} = 0.50\,\mu\text{m}$).
+
+Table~\ref{tab:parameter_ranges} lists all design variables, fixed process parameters, and physical constraints derived from the process deck.
+
+\begin{table}[htbp]
+\caption{Device Optimization Variables, Process Parameters, and Physical Limits}
+\label{tab:parameter_ranges}
+\centering
+\small
+\begin{tabular}{l c c c c}
+\toprule
+\textbf{Parameter Symbol} & \textbf{Description} & \textbf{S-Process Parameter} & \textbf{Analysis Range / Limit} & \textbf{Unit} \\
+\midrule
+$W_{\text{mesa}}$ & Silicon Mesa Width & \texttt{Xmesa} & 0.50 -- 4.00 & $\mu\text{m}$ \\
+$T_{\text{depth}}$ & Gate Trench Depth & \texttt{trench\_d} & $2.50 < T_{\text{depth}} < (2.50 + nEpi\_t)$ & $\mu\text{m}$ \\
+$N_{\text{epi}}$ & Epitaxial Drift Doping & \texttt{nEpi\_doping} & $1.0\times 10^{15}$ -- $3.0\times 10^{16}$ & $\text{cm}^{-3}$ \\
+$nEpi\_t$ & Epitaxial Drift Thickness & \texttt{nEpi\_t} & 3.00 -- 14.00 & $\mu\text{m}$ \\
+$N_{\text{body}}$ & P-Well Acceptor Doping & \texttt{pWell\_doping} & $1.0\times 10^{16}$ -- $5.0\times 10^{17}$ & $\text{cm}^{-3}$ \\
+\midrule
+$W_{\text{trench}}$ & Trench Opening Width & \texttt{trench\_l} & Fixed (0.50) & $\mu\text{m}$ \\
+$t_{\text{pwell}}$ & P-Well Epi Thickness & \texttt{t\_pwell} & Fixed (2.50) & $\mu\text{m}$ \\
+$t_{\text{nplus}}$ & N+ Source Thickness & \texttt{t\_nplus} & Fixed (0.50) & $\mu\text{m}$ \\
+$s_{\text{off}}$ & Source Contact Offset & \texttt{soff} & Fixed (0.50) & $\mu\text{m}$ \\
+$t_{\text{ox}}$ & Gate Oxide Thickness & \texttt{die\_t} & 65.0 ($t_{\text{ox\_time}}=10.68\text{ min}$) & nm \\
+$T_{\text{ox,ramp}}$ & Oxidation Temperature & \texttt{GateOx} & 1100 (Dry $\text{O}_2$) & $^\circ\text{C}$ \\
+$AF$ & Active Device Chip Area & \texttt{AF} & Fixed ($0.50 \times 10^6$) & $\mu\text{m}^2$ \\
+$T_{\text{amb}}$ & Operating Temperature & \texttt{Tamb} & Fixed (300.0) & K \\
+$V_{\text{ds,AC}}$ & AC $C_{\text{gd}}$ Bias Voltage & \texttt{Vd} & Fixed (10.0) & V \\
+$V_{\text{gs,on}}$ & Gate Drive On Voltage & \texttt{Vg} & Fixed (10.0) & V \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{S-Process Physical Limitations \& Structural Constraints}
+Strict physical and DRC constraints imposed by the TCAD process stack govern the valid design space:
+
+\begin{enumerate}
+    \item \textbf{Trench Depth Lower Limit ($T_{\text{depth}} > 2.50\,\mu\text{m}$):} 
+    Because the P-well layer thickness is $t_{\text{pwell}} = 2.50\,\mu\text{m}$, the gate trench depth must strictly exceed $2.50\,\mu\text{m}$ to penetrate through the P-body/N-drift junction into the N-drift region. Etching shallower than $2.50\,\mu\text{m}$ leaves an un-gated P-body region between the trench bottom and drift layer, failing to form a continuous inversion channel and causing non-conduction ($R_{\text{on}} \to \infty$).
+    
+    \item \textbf{Trench Depth Upper Limit ($T_{\text{depth}} < 2.50 + nEpi\_t\,\mu\text{m}$):} 
+    The maximum trench depth cannot exceed the total epi stack thickness ($t_{\text{pwell}} + nEpi\_t$). If $T_{\text{depth}} \ge 2.50 + nEpi\_t$, the trench penetrates directly into the N+ substrate ($N_{\text{sub}} = 1.0\times 10^{19}\,\text{cm}^{-3}$), short-circuiting the gate/drift junction and collapsing breakdown voltage to zero ($BV \to 0\text{ V}$).
+    
+    \item \textbf{Effective Channel Length ($L_{\text{ch}} = 2.00\,\mu\text{m}$):} 
+    The inversion channel formed along the vertical trench sidewall is bounded by the N+ source junction ($x = 0.50\,\mu\text{m}$) and the P-well junction ($x = 2.50\,\mu\text{m}$), establishing a fixed channel length $L_{\text{ch}} = t_{\text{pwell}} - t_{\text{nplus}} = 2.00\,\mu\text{m}$.
+    
+    \item \textbf{1100$^\circ$C Dry $\text{O}_2$ Oxidation Kinetics:} 
+    The \texttt{sprocess} file specifies high-temperature thermal oxidation at 1100$^\circ\text{C}$ dry $\text{O}_2$ (\texttt{flowO2=12}). The linear rate constant $B/A = 27.1\,\text{nm/min}$ and parabolic rate constant $B = 510.0\,\text{nm}^2/\text{min}$ are calibrated to match the high-temperature Deal-Grove growth kinetics.
+\end{enumerate}
+
+\subsection{Physics of Parameter Trade-Offs ($R_{\text{on}}$ vs. $C_{\text{gd}}$)}
+Each design parameter exerts opposing physical forces on on-resistance ($R_{\text{silicon}}$) and gate-drain capacitance ($C_{\text{gd}}$):
+
+\begin{enumerate}
+    \item \textbf{Mesa Width ($W_{\text{mesa}}$):} Reducing $W_{\text{mesa}}$ narrows the cell pitch $P_{\text{cell}} = W_{\text{mesa}} + W_{\text{trench}}$, increasing active channel packing density per unit area. This lowers channel resistance ($R_{\text{ch}} \propto P_{\text{cell}}$). However, higher cell density increases gate-drain overlap area per chip ($C_{\text{gd}} \propto 1/P_{\text{cell}}$). Furthermore, when $W_{\text{mesa}} > W_{\text{trench}}$, current spreading from the narrow trench bottom ($0.50\,\mu\text{m}$) into the wider mesa introduces 2D trench spreading resistance ($R_{\text{spread}} \propto \ln(W_{\text{mesa}}/W_{\text{trench}})$) \cite{baliga2019}.
+    
+    \item \textbf{Trench Depth ($T_{\text{depth}}$):} Deeper trenches expand the vertical gate oxide overlap with the depleted drift region ($L_{\text{overlap}} = T_{\text{depth}} - t_{\text{pwell}}$), directly increasing gate-drain overlap capacitance $C_{\text{gd}}$.
+    
+    \item \textbf{Drift Doping ($N_{\text{epi}}$) \& Thickness ($nEpi\_t$):} Increasing $N_{\text{epi}}$ and reducing $nEpi\_t$ significantly lowers drift resistance ($R_{\text{drift}} \propto W_{\text{drift}} / N_{\text{epi}}$, where $W_{\text{drift}} = (t_{\text{pwell}} + nEpi\_t) - T_{\text{depth}}$). However, higher drift doping contracts the depletion layer width $W_{\text{dep}}$, lowering breakdown voltage ($BV \propto N_{\text{epi}}^{-7/8}$) and increasing $C_{\text{gd}}$ through thinner depletion dielectric spacing \cite{sze2006}.
+\end{enumerate}

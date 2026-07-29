@@ -1,0 +1,27 @@
+\begin{thebibliography}{1}
+
+\bibitem{baliga2019}
+B.~Jayant Baliga.
+\newblock {\em Fundamentals of Power Semiconductor Devices}.
+\newblock Springer, 2nd edition, 2019.
+
+\bibitem{semix2026}
+{SemiX Team, IIT Bombay}.
+\newblock Power semiconductor devices tcad course lecture notes and lab
+  manuals, 2026.
+\newblock Course Instructors \& Evaluators: Prof. Ritu Sodhi, Dr. Prem Sai,
+  Prof. Udayan Ganguly, Dr. Kalaivani S.
+
+\bibitem{sze2006}
+S.~M. Sze and Kwok~K. Ng.
+\newblock {\em Physics of Semiconductor Devices}.
+\newblock John Wiley \& Sons, 3rd edition, 2006.
+
+\bibitem{sodhi2026lecture3}
+Ritu Sodhi, Prem Sai, Udayan Ganguly, and Kalaivani S.
+\newblock Power semiconductor devices tcad course -- lecture 3: Trench-gate
+  power mosfet modeling, threshold voltage segregation and breakdown physics,
+  2026.
+\newblock Lecture 3 Course Material.
+
+\end{thebibliography}

@@ -1,0 +1,29 @@
+\subsection{Motivation \& Background}
+High-efficiency low-to-medium voltage power semiconductor devices are critical components in modern power distribution systems, including synchronous buck converters, point-of-load (PoL) regulators, electric vehicle traction drives, and battery management systems \cite{baliga2019}. In these high-frequency hard-switching applications, the total power dissipation of a power MOSFET is dominated by two fundamental loss mechanisms:
+\begin{enumerate}
+    \item \textbf{Conduction Losses ($P_{\text{cond}}$):} Proportional to the active silicon on-state resistance $R_{\text{silicon}}$:
+    \begin{equation}
+    P_{\text{cond}} = I_{\text{rms}}^2 \cdot R_{\text{silicon}}
+    \end{equation}
+    \item \textbf{Switching \& Miller Losses ($P_{\text{sw}}$):} Proportional to the gate-drain reverse transfer capacitance $C_{\text{gd}}$ (Miller capacitance), which dictates the voltage transition time ($dv/dt$) during turn-on and turn-off transients:
+    \begin{equation}
+    P_{\text{sw}} = V_{\text{in}} \cdot I_{\text{out}} \cdot f_{\text{sw}} \cdot t_{\text{sw}} \propto C_{\text{gd}} \cdot f_{\text{sw}}
+    \end{equation}
+\end{enumerate}
+
+Compared to legacy planar DMOSFET architectures, vertical trench-gate power MOSFETs (UMOSFETs) eliminate the parasitic JFET resistance ($R_{\text{JFET}}$) by embedding vertical gate electrodes directly inside etched silicon trenches \cite{baliga2019}. This increases active channel density and dramatically lowers specific on-resistance. However, aggressive pitch scaling increases the gate-to-drain overlap area per unit chip size, causing a severe penalty in $C_{\text{gd}}$.
+
+\subsection{Project Objectives \& Design Constraints}
+The primary objective of this project is to implement a Design-Technology Co-Optimization (DTCO) framework to minimize the active silicon Figure of Merit:
+\begin{equation}
+\text{FOM}_{\text{silicon}} = R_{\text{silicon}} \times C_{\text{gd}} \quad [\text{m}\Omega \cdot \text{pF}]
+\end{equation}
+for a 30V-rated vertical trench-gate power MOSFET while enforcing strict physical reliability and breakdown constraints:
+\begin{itemize}
+    \item \textbf{Breakdown Voltage Safety Margin Window ($30.0\text{ V} \le BV \le 36.0\text{ V}$):} Guaranteed $BV \ge 30.0\text{ V}$ minimum rating floor with an intentional \textbf{$+15\%$ to $+20\%$ commercial safety margin} ($34.5\text{V} - 36.0\text{V}$). This margin is essential to: (i) absorb $L \cdot di/dt$ inductive switching voltage spikes in fast buck converters without forcing the device into destructive avalanche, (ii) account for negative temperature coefficient shifts at $-40^\circ\text{C}$ cold start, and (iii) maintain $100\%$ fab manufacturing yield under $\pm 10\%$ epitaxial doping and thickness variations.
+    \item \textbf{Gate Oxide Field Reliability Constraint:} Peak electric field across the gate oxide $\mathcal{E}_{\text{ox}} < 3.0\text{ MV/cm}$ under off-state blocking conditions to prevent Fowler-Nordheim tunneling and time-dependent dielectric breakdown (TDDB).
+    \item \textbf{Threshold Voltage Lock:} $V_{\text{th}} = 2.015\text{ V} \pm 0.20\text{ V}$ enforced across all parameter splits by dynamically tuning the P-well acceptor doping $N_{\text{pWell}} = 1.91 \times 10^{17}\text{ cm}^{-3}$ to account for $1100^\circ\text{C}$ dry oxidation surface segregation.
+\end{itemize}
+
+\subsection{DTCO Pipeline Overview}
+To achieve this objective, we construct a 5-stage DTCO pipeline combining a first-principles analytical physics engine (\texttt{physics\_engine.py}) developed for the SemiX TCAD framework \cite{semix2026}, continuous 4D parameter dataset generation ($836,380$ grid points), multiple constrained machine learning/optimization algorithms (GP-BO, SLSQP, PSO, RF-R), boundary monotonicity verification, and a 10-node strategic Sentaurus TCAD calibration matrix (\texttt{gtree.dat}).

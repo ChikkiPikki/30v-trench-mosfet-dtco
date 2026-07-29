@@ -1,0 +1,43 @@
+\subsection{Sentaurus TCAD Simulation \& DOE Methodology}
+The TCAD simulation setup and calibration workflow is structured as follows:
+
+\begin{enumerate}
+    \item \textbf{Process \& Device Flow (\texttt{sprocess} + \texttt{sdevice}):} Generates 2D trench gate structures, executes DC electrical solvers ($I_{\text{d}}\text{--}V_{\text{g}}$, $I_{\text{d}}\text{--}V_{\text{d}}$, $BV$), and extracts small-signal AC gate-drain capacitance ($C_{\text{gd}}$).
+    \item \textbf{10-Node Strategic Calibration Matrix (\texttt{gtree.dat}):} Formulates a 10-experiment Design of Experiment (DOE) scenario tree (\texttt{default}, \texttt{scDOE\_1} to \texttt{scDOE\_9}) sweeping mesa width, trench depth, epi doping/thickness, and P-well doping.
+    \item \textbf{Empirical Model Calibration (\texttt{calibrate\_model\_from\_tcad.py}):} Ingests TCAD simulation outputs to fit empirical factors ($k_{\text{corner}}$, $L_{\text{overlap}}$, $\mu_{\text{ch}}$, $N_{\text{well,eff}}$) into the analytical physics engine.
+\end{enumerate}
+
+\subsection{Sentaurus Workbench (SWB) Red Experiment Failure Analysis \& Value Exclusion Criteria}
+An inspection of the 9-node Sentaurus Workbench (SWB) execution table reveals that several experiments failed (highlighted in RED in \texttt{sdevice} and \texttt{svisual}). Table~\ref{tab:swb_failures} categorizes the root causes of these failures and defines explicit parameter exclusion criteria for design space optimization.
+
+\begin{table}[htbp]
+\caption{Sentaurus Workbench (SWB) DOE Node Execution Summary \& Physical Failure Analysis}
+\label{tab:swb_failures}
+\centering
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{c c c c c c c l}
+\toprule
+\textbf{Node} & $W_{\text{mesa}}$ ($\mu\text{m}$) & $T_{\text{depth}}$ ($\mu\text{m}$) & $nEpi\_t$ ($\mu\text{m}$) & $N_{\text{epi}}$ ($\text{cm}^{-3}$) & $P_{\text{well}}$ ($\text{cm}^{-3}$) & \textbf{Status} & \textbf{Physical Cause of Failure} \\
+\midrule
+n4 & 2.0 & 4.0 & 10.0 & $1.0\times 10^{16}$ & $1.0\times 10^{17}$ & PASSED & Baseline reference node ($V_{\text{th}}=2.015\text{V}, BV=48.7\text{V}$) \\
+n48 & 1.2 & 4.0 & 10.0 & $1.0\times 10^{16}$ & $1.0\times 10^{17}$ & \textbf{FAILED} & SDevice BV Newton solver avalanche non-convergence \\
+n70 & 3.0 & 4.0 & 10.0 & $1.0\times 10^{16}$ & $1.0\times 10^{17}$ & PASSED & Wide mesa reference node ($BV=50.7\text{V}$) \\
+n92 & 2.0 & 2.5 & 10.0 & $1.0\times 10^{16}$ & $1.0\times 10^{17}$ & \textbf{FAILED} & High 2D corner E-field; BV solver divergence \\
+n114 & 2.0 & 5.0 & 10.0 & $1.0\times 10^{16}$ & $1.0\times 10^{17}$ & PASSED & Deep trench reference node ($BV=48.1\text{V}$) \\
+n136 & 1.0 & 2.0 & 3.5 & $6.0\times 10^{15}$ & $6.0\times 10^{16}$ & \textbf{FAILED} & Un-gated channel / P-body overlap failure ($R_{\text{on}}=629.5\text{ M}\Omega$) \\
+n158 & 1.0 & 2.0 & 4.0 & $6.0\times 10^{15}$ & $6.0\times 10^{16}$ & \textbf{FAILED} & Un-gated channel / P-body overlap failure ($R_{\text{on}}=645.2\text{ M}\Omega$) \\
+n180 & 1.0 & 2.5 & 5.0 & $8.0\times 10^{15}$ & $7.5\times 10^{16}$ & \textbf{FAILED} & BV convergence failure + Out-of-spec $V_{\text{th}}=1.668\text{V}$ ($-17.2\%$) \\
+n202 & 1.0 & 4.0 & 8.0 & $2.0\times 10^{16}$ & $1.2\times 10^{17}$ & \textbf{FAILED} & SProcess mesh error + Out-of-spec $V_{\text{th}}=2.250\text{V}$ ($+11.7\%$) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+
+Based on these empirical failure modes, three strict \textbf{Value Exclusion Rules} must be enforced:
+\begin{enumerate}
+    \item \textbf{Exclusion of Shallow Trench Depths ($T_{\text{depth}} \le 2.00\,\mu\text{m}$):} When $T_{\text{depth}} \le 2.00\,\mu\text{m}$ with $P_{\text{well}} \le 6.0\times 10^{16}\text{ cm}^{-3}$, the gate trench depth fails to overlap the P-body junction ($x_{j,\text{body}} \approx 2.0\,\mu\text{m}$), creating an un-gated channel region that causes conduction resistance to explode ($R_{\text{on}} > 600\text{ M}\Omega$). Thus, $T_{\text{depth}} \le 2.00\,\mu\text{m}$ must be excluded from valid physical synthesis.
+    \item \textbf{Exclusion of Uncalibrated P-Well Dopings ($P_{\text{well}} < 8.0\times 10^{16}\text{ cm}^{-3}$ or $P_{\text{well}} > 1.1\times 10^{17}\text{ cm}^{-3}$):} Dopings below $8.0\times 10^{16}\text{ cm}^{-3}$ result in $V_{\text{th}} \le 1.668\text{V}$ (violating the $-10\%$ lower threshold bound of $1.8135\text{V}$), while dopings above $1.1\times 10^{17}\text{ cm}^{-3}$ push $V_{\text{th}} \ge 2.250\text{V}$ (violating the $+10\%$ upper bound of $2.2165\text{V}$).
+    \item \textbf{Exclusion of Thin Epi Layers with High Corner E-Fields ($nEpi\_t \le 5.0\,\mu\text{m}$ with $W_{\text{mesa}} \le 1.2\,\mu\text{m}$):} Narrow mesa widths combined with thin drift layers induce high electric field crowding around the 2D trench corners, triggering numerical breakdown solver divergence (\texttt{BV = --}) in SDevice.
+\end{enumerate}

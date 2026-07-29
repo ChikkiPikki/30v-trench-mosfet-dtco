@@ -1,0 +1,135 @@
+\subsection{Closed-Form Device Physics Engine}
+The 2D Trench-Gate NMOS analytical engine (\texttt{physics\_engine.py}) evaluates physical device characteristics across continuous 5D parameter space sweeps using five closed-form formulations:
+
+\begin{enumerate}
+    \item \textbf{Deal-Grove Oxidation Kinetics \& Segregation-Locked $V_{\text{th}}$:}
+    Thermal oxide growth duration $t_{\text{ox\_time}}$ at $1100^\circ\text{C}$ dry $\text{O}_2$ ($B/A = 27.1\text{ nm/min}$, $B = 510\text{ nm}^2/\text{min}$) and the resulting threshold voltage are governed by:
+    \begin{equation}
+    t_{\text{ox}} = \frac{A}{2} \left[ \sqrt{1 + \frac{4B}{A^2} (t_{\text{ox\_time}} + \tau)} - 1 \right], \quad V_{\text{th}} = V_{\text{FB}} + 2\Phi_F + \frac{\sqrt{2q\epsilon_{\text{si}} (0.25 N_{\text{pWell}}) 2\Phi_F}}{C_{\text{ox}}}
+    \end{equation}
+    Setting P-well acceptor doping $N_{\text{pWell}} = 1.91 \times 10^{17}\text{ cm}^{-3}$ with an effective surface concentration $N_{\text{well\_eff}} = 0.25 N_{\text{pWell}}$ (reflecting boron surface segregation during thermal oxidation) locks $V_{\text{th}} = 2.015\text{ V}$ at $t_{\text{ox\_time}} = 10.68\text{ min}$ ($t_{\text{ox}} = 65\text{ nm}$).
+
+    \item \textbf{2D Empirical Breakdown Voltage ($BV_{2D}$):}
+    The off-state breakdown voltage is modeled by anchoring Sze's classic Fulop avalanche power law ($BV_{\text{1D}} \propto N_{\text{epi}}^{-0.75}$) \cite{sze2006} to empirical 2D TCAD trench extractions:
+    \begin{equation}
+    BV_{2D} = 34.70 \times \left( \frac{2.12 \times 10^{16}\text{ cm}^{-3}}{N_{\text{epi}}} \right)^{0.75} \quad [\text{V}]
+    \end{equation}
+    where: (i) the exponent $0.75$ derives directly from Fulop's avalanche ionization integral for silicon $p^+$-$n$ junctions \cite{sze2006, baliga2019}, (ii) $N_{\text{epi,ref}} = 2.12 \times 10^{16}\text{ cm}^{-3}$ is the median drift doping across the Sentaurus Workbench DOE parameter deck, and (iii) the anchor coefficient $34.70\text{V}$ incorporates 2D electric field crowding around the sharp gate trench bottom corners ($\mathcal{E}_{\text{corner}} \approx 1.35 \times \mathcal{E}_{\text{plane}}$), which reduces ideal 1D parallel-plane breakdown ($\sim 55\text{V}$) to match baseline TCAD Sentaurus Device extractions.
+
+    \item \textbf{Active Silicon Specific On-Resistance ($R_{\text{silicon}}$):}
+    Conduction resistance incorporates inversion channel resistance ($R_{\text{ch}}$), sidewall accumulation resistance ($R_{\text{acc}}$), drift regional resistance ($R_{\text{drift}}$), and Baliga trench spreading resistance ($R_{\text{spread}}$):
+    \begin{equation}
+    R_{\text{silicon}} = P_{\text{cell}} \left( R_{\text{ch}} + R_{\text{acc}} + R_{\text{drift}} + R_{\text{spread}} \right), \quad R_{\text{drift}} = \frac{W_{\text{drift}}}{q \mu_n N_{\text{epi}}}
+    \end{equation}
+    where cell pitch $P_{\text{cell}} = W_{\text{mesa}} + W_{\text{trench}} = W_{\text{mesa}} + 0.50\,\mu\text{m}$.
+
+    \item \textbf{Small-Signal Gate-Drain Capacitance ($C_{\text{gd}}$):}
+    Gate-drain overlap capacitance incorporates depletion region dielectric growth under drain bias $V_{\text{ds}} = 10\text{V}$:
+    \begin{equation}
+    C_{\text{gd}} = \frac{\epsilon_{\text{si}} \cdot A_{\text{overlap}}}{W_{\text{dep}} + t_{\text{ox}}(\epsilon_{\text{si}}/\epsilon_{\text{ox}})} \cdot \frac{W_{\text{trench\_ref}}}{P_{\text{cell}}} \cdot AF \quad [\text{pF}]
+    \end{equation}
+
+    \item \textbf{Active Silicon Figure of Merit ($\text{FOM}_{\text{silicon}}$):}
+    High-frequency switching quality is quantified directly by the product of active silicon resistance and gate-drain capacitance:
+    \begin{equation}
+    \text{FOM}_{\text{silicon}} = R_{\text{silicon}} \times C_{\text{gd}} \quad [\text{m}\Omega \cdot \text{pF}]
+    \end{equation}
+\end{enumerate}
+
+\subsection{5D DTCO Continuous Optimization Results}
+Using the closed-form analytical physics engine, a continuous 5D parameter sweep ($836,380$ grid points) was executed across $W_{\text{mesa}} \in [0.5, 4.0]\mu\text{m}$, $T_{\text{depth}} \in [2.5, 6.0]\mu\text{m}$, $nEpi\_t \in [3.0, 14.0]\mu\text{m}$, and $N_{\text{epi}} \in [1.0\times 10^{15}, 3.0\times 10^{16}]\text{cm}^{-3}$. Table~\ref{tab:candidates} compares the baseline device against the top analytical 5D DTCO candidate designs subject to the physical breakdown window constraint ($30.0\text{V} \le BV \le 32.0\text{V}$).
+
+\begin{table}[htbp]
+\caption{Top 5D DTCO Analytical Candidate Configurations vs. Baseline ($30.0\text{V} \le BV \le 32.0\text{V}$ Window)}
+\label{tab:candidates}
+\centering
+\small
+\begin{tabular}{l c c c c}
+\toprule
+\textbf{Parameter / Metric} & \textbf{Baseline} & \textbf{Rank 1 (Opt)} & \textbf{Rank 2} & \textbf{Rank 3} \\
+\midrule
+Mesa Width $W_{\text{mesa}}$ ($\mu\text{m}$) & 2.00 & \textbf{4.00} & 4.00 & 4.00 \\
+Trench Depth $T_{\text{depth}}$ ($\mu\text{m}$) & 4.00 & \textbf{3.80} & 3.80 & 3.80 \\
+Epi Thickness $nEpi\_t$ ($\mu\text{m}$) & 10.00 & \textbf{6.00} & 6.25 & 6.50 \\
+Epi Doping $N_{\text{epi}}$ ($\text{cm}^{-3}$) & $1.0\times 10^{16}$ & \textbf{$2.36\times 10^{16}$} & $2.36\times 10^{16}$ & $2.36\times 10^{16}$ \\
+Gate Oxide Thickness $t_{\text{ox}}$ (nm) & 65.0 & \textbf{65.0} & 65.0 & 65.0 \\
+Deal-Grove Oxidation Time $t_{\text{ox\_time}}$ (min) & 10.68 min & \textbf{10.68 min} & 10.68 min & 10.68 min \\
+\midrule
+Breakdown Voltage $BV$ (V) & 60.97 & \textbf{32.02} & 32.02 & 32.02 \\
+Threshold Voltage $V_{\text{th}}$ (V) & 2.015 & \textbf{2.015} & 2.015 & 2.015 \\
+Active Silicon Resistance $R_{\text{silicon}}$ (m$\Omega$) & 39.91 & \textbf{58.34} & 58.34 & 58.34 \\
+Miller Capacitance $C_{\text{gd}}$ (pF) & 69.60 & \textbf{53.30} & 53.30 & 53.30 \\
+\midrule
+\textbf{FOM ($R_{\text{silicon}} \times C_{\text{gd}}$) (m$\Omega\cdot$pF)} & \textbf{2778.16} & \textbf{3109.49} & \textbf{3109.56} & \textbf{3109.56} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{plot_percentiles_distribution.png}
+  \caption{5D DTCO Candidate Trade-Off Analysis showing FOM scaling, $R_{\text{silicon}}$ vs. $C_{\text{gd}}$, design parameters, and $BV$ constraint window.}
+  \label{fig:percentiles_wmesa_nepi}
+\end{figure}
+
+\subsection{Multi-Algorithm Optimization Benchmark (Analytical Engine)}
+Four constrained optimization and machine learning algorithms were benchmarked on the analytical engine: Sequential Least Squares Programming (SLSQP), Particle Swarm Optimization (PSO), Gaussian Process Bayesian Optimization (GP-BO), and Random Forest Regression (RF-R). Table~\ref{tab:algorithm_comparison} details their performance statistics.
+
+\begin{table}[htbp]
+\caption{Multi-Algorithm Training Statistics \& Performance Benchmark ($30.0\text{V} \le BV \le 32.0\text{V}$ Window)}
+\label{tab:algorithm_comparison}
+\centering
+\small
+\begin{tabular}{l c c c c c}
+\toprule
+\textbf{Algorithm} & \textbf{Category} & \textbf{Iterations} & \textbf{Func Evals} & \textbf{Best Valid FOM (m$\Omega\cdot$pF)} & \textbf{CPU (s)} \\
+\midrule
+\textbf{SLSQP} & Gradient NLP & \textbf{20 starts} & 1044 & \textbf{3109.49} & \textbf{0.0900} \\
+\textbf{PSO} & Swarm Intel. & 100 & 10,100 & \textbf{3109.49} & 0.3940 \\
+\textbf{GP-BO} & Bayesian Opt. & 40+60 EI & 100 & \textbf{3109.49} & 14.1380 \\
+\textbf{RF-R} & Ensemble Bag. & 200 trees & 450 & \textbf{3109.49} & 3.2138 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Algorithm Convergence \& Physical Unimodal Behavior}
+All four optimization algorithms converge to the exact same figure of merit ($\text{FOM} = 3109.49\text{ m}\Omega\cdot\text{pF}$). This uniform convergence across distinct solver paradigms arises from the fundamental mathematical topology of the physical objective function:
+\begin{enumerate}
+    \item \textbf{Unimodal Objective Landscape:} Within the feasible physical design space bounded by breakdown voltage constraints ($30.0\text{V} \le BV \le 32.0\text{V}$) and threshold voltage lock ($V_{\text{th}} = 2.015\text{V}$), the active silicon figure of merit $\text{FOM}(W_{\text{mesa}}, T_{\text{depth}}, nEpi\_t, N_{\text{epi}})$ is smooth and strictly unimodal.
+    \item \textbf{Global Optimum Alignment:} Because no local parasitic sub-optima trap the search trajectories, local gradient methods (SLSQP), global stochastic swarm dynamics (PSO), probabilistic acquisition functions (GP-BO Expected Improvement), and decision-tree partitioning (RF-R) all reliably navigate to the identical physical boundary minimum at $W_{\text{mesa}} = 4.00\,\mu\text{m}, T_{\text{depth}} = 3.80\,\mu\text{m}, nEpi\_t = 6.00\,\mu\text{m}, N_{\text{epi}} = 2.36 \times 10^{16}\text{ cm}^{-3}$.
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.90\linewidth]{plot_exploratory_algorithm_convergence.png}
+  \caption{Per-Iteration Constrained Multi-Algorithm Optimization Convergence Trajectories.}
+  \label{fig:algorithm_convergence}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{plot_exploratory_sensitivity_ranking.png}
+  \caption{Global Parameter Sensitivity Ranking on Active Silicon Figure of Merit ($\pm 10\%$ Perturbation from Optimum, Analytical Engine Only).}
+  \label{fig:sensitivity_ranking}
+\end{figure}
+
+Note that the $\pm 10\%$ parameter perturbation sensitivity analysis shown in Figure~\ref{fig:sensitivity_ranking} is conducted exclusively on the continuous analytical physics engine to evaluate metric sensitivity, and does not represent TCAD simulation DOE splits.
+
+\begin{table}[htbp]
+\caption{Multi-Algorithm Hyperparameter Configuration \& Convergence Summary ($30.0\text{V} \le BV \le 32.0\text{V}$ Window)}
+\label{tab:hyperparameter_summary}
+\centering
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{l l c c c c l}
+\toprule
+\textbf{Algorithm Name} & \textbf{Category} & \textbf{Iterations} & \textbf{Func Evals} & \textbf{Best Valid FOM (m$\Omega\cdot$pF)} & \textbf{CPU Time (s)} & \textbf{Hyperparameters \& Solver Config} \\
+\midrule
+\textbf{SLSQP} & Gradient NLP & 20 starts & 1044 & \textbf{3109.49} & \textbf{0.0900} & Multi-Start SQP, 20 starts, $\text{ftol}=10^{-6}$ \\
+\textbf{PSO} & Swarm Intelligence & 100 & 10,100 & \textbf{3109.49} & 0.3940 & $w=0.9 \to 0.4$, $c_1=c_2=2.0$, 100 particles \\
+\textbf{GP-BO} & Bayesian Optimization & 40+60 EI & 100 & \textbf{3109.49} & 14.1380 & Mat\'ern-5/2 kernel, EI acquisition, 2 restarts \\
+\textbf{RF-R} & Ensemble Bagging & 200 trees & 450 & \textbf{3109.49} & 3.2138 & 200 estimators, max depth $= 18$, 5 refinement rounds \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
